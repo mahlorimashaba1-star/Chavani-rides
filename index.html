@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chavani Rides - Elim - Google Maps</title>
+<title>Chavani Rides - Elim - Exact Location</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 body{font-family:Arial;margin:0;background:#f2f2f2}
 .header{background:#000;color:#fff;padding:16px;text-align:center}
@@ -18,12 +20,13 @@ button.blue{background:#1a73e8;color:#fff}
 button.green{background:#28a745;color:#fff}
 .ride{border:1px solid #eee;padding:12px;border-radius:10px;margin-top:10px}
 .price{font-size:24px;font-weight:bold}.small{color:#666;font-size:13px}
-iframe.map{width:100%;height:280px;border:0;border-radius:12px}
+#map{height:300px;border-radius:12px;z-index:1}
+.coordBox{background:#e8f0fe;padding:10px;border-radius:8px;font-size:14px;margin-top:8px}
 .villageBtn{display:inline-block;background:#eee;padding:7px 10px;border-radius:20px;margin:3px;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="header"><h1>CHAVANI <span>RIDES</span></h1><p>Elim • Mbokota • Waterval • Bungeni • Makhado • Google Maps</p></div>
+<div class="header"><h1>CHAVANI <span>RIDES</span></h1><p>Elim • Mbokota • Exact GPS Pickup</p></div>
 <div class="tabs">
 <button id="btnRider" class="active" onclick="showTab('rider')">RIDER</button>
 <button id="btnDriver" onclick="showTab('driver')">DRIVER</button>
@@ -32,89 +35,75 @@ iframe.map{width:100%;height:280px;border:0;border-radius:12px}
 
 <div id="rider">
 <div class="card">
-<h3>🗺️ Google Map - Elim Area</h3>
-<iframe id="gmap" class="map" src="https://www.google.com/maps?q=Elim,+Limpopo&output=embed"></iframe>
-<button class="main blue" onclick="useMyLocation()">📍 USE MY LOCATION - Find Me on Google Maps</button>
-<p id="myLocText" class="small" style="text-align:center">Tap to use GPS. Must Allow Location.</p>
-<button class="main green" onclick="openGoogleMaps()">🧭 OPEN IN GOOGLE MAPS APP - Navigate</button>
-<div id="villageList"></div>
-<p><b>Pickup</b></p><select id="pickup"></select>
-<p><b>Drop-off</b></p><select id="dropoff"></select>
+<h3>📍 Tap Map to Choose Pickup</h3>
+<div id="map"></div>
+<p class="small">👆 TAP anywhere on the map to drop your pickup pin. Or use GPS below.</p>
+<button class="main blue" onclick="useMyLocation()">📍 USE MY EXACT LOCATION</button>
+<div class="coordBox" id="pickupBox">📌 <b>Pickup:</b> Not set yet - Tap map or Use My Location<br><span class="small">Coordinates will show here</span></div>
+<div class="coordBox" id="dropBox">🎯 <b>Drop-off:</b> Choose village below</div>
+<p><b>Drop-off Village</b></p>
+<select id="dropoff"></select>
+<p><b>Also choose Pickup Village (if no GPS)</b></p>
+<select id="pickup"></select>
 <p><b>Ride Type</b></p><select id="rtype"><option value="1">GO - Standard</option><option value="1.4">XL - 6 Seater</option><option value="1.8">PREMIUM</option></select>
 <p>Fare: <span class="price" id="fare">R68</span> • <span id="dist">6 km</span></p>
 <p class="small" id="routeText">Elim to Waterval</p>
-<button class="main" onclick="requestRide()">REQUEST RIDE</button>
+<button class="main" onclick="requestRide()">REQUEST RIDE - SEND LOCATION TO DRIVER</button>
 <div id="rStatus"></div>
 </div>
 <div class="card"><h3>Your Driver</h3><div id="driverInfo"><p class="small">No ride yet.</p></div></div>
-<div class="card"><h3>My Trips</h3><div id="history"></div></div>
 </div>
 
 <div id="driver" style="display:none">
-<div class="card"><h3>Driver - Elim</h3><p>Earnings: <b id="earn">R0</b> - Trips: <b id="tripCount">0</b></p><button class="main blue" onclick="openGoogleMaps()">🧭 NAVIGATE WITH GOOGLE MAPS</button></div>
-<div class="card"><h3>Requests</h3><div id="requests"></div></div>
+<div class="card"><h3>🧑‍✈️ Driver - Elim</h3><p>Earnings: <b id="earn">R0</b> - Trips: <b id="tripCount">0</b></p>
+<p class="small">Driver sees rider's EXACT coordinates here.</p>
+</div>
+<div class="card"><h3>📩 Requests - With Exact Location</h3><div id="requests"><p class="small">No requests yet.</p></div></div>
 </div>
 
 <div id="admin" style="display:none">
 <div class="card"><h3>Admin - Elim</h3><p>Total Trips: <b id="aTrips">0</b> - Total: <b id="aEarn">R0</b></p><button class="main" onclick="clearAll()">Clear Trips</button></div>
-<div class="card"><h3>All Trips</h3><div id="allTrips"></div></div>
+<div class="card"><h3>All Trips + Coordinates</h3><div id="allTrips"></div></div>
 </div>
 
 <script>
 var places=[
-{name:"Elim",km:0,q:"Elim, Limpopo"},
-{name:"Elim Hospital",km:1,q:"Elim Hospital, Limpopo"},
-{name:"Elim Taxi Rank",km:0.5,q:"Elim Taxi Rank"},
-{name:"Mbokota",km:8,q:"Mbokota, Limpopo"},
-{name:"Valdezia",km:10,q:"Valdezia, Limpopo"},
-{name:"Nkuzana",km:12,q:"Nkuzana, Limpopo"},
-{name:"Mavambe",km:14,q:"Mavambe, Limpopo"},
-{name:"Xigalo",km:16,q:"Xigalo, Limpopo"},
-{name:"Khomanani",km:11,q:"Khomanani, Limpopo"},
-{name:"Waterval",km:6,q:"Waterval, Limpopo"},
-{name:"Bungeni",km:9,q:"Bungeni, Limpopo"},
-{name:"Njhakanjhaka",km:7,q:"Njhakanjhaka, Limpopo"},
-{name:"Nwaxinyamani",km:11,q:"Nwaxinyamani, Limpopo"},
-{name:"Tshino",km:13,q:"Tshino, Limpopo"},
-{name:"Vleifontein",km:18,q:"Vleifontein, Limpopo"},
-{name:"Mpheni",km:12,q:"Mpheni, Limpopo"},
-{name:"Mashamba",km:20,q:"Mashamba, Limpopo"},
-{name:"Hlanganani",km:16,q:"Hlanganani, Limpopo"},
-{name:"Mudavula",km:10,q:"Mudavula, Limpopo"},
-{name:"Bokhara",km:15,q:"Bokhara, Limpopo"},
-{name:"Ntlhaveni",km:18,q:"Ntlhaveni, Limpopo"},
-{name:"Tshikombani",km:22,q:"Tshikombani, Limpopo"},
-{name:"Makhado",km:28,q:"Makhado, Limpopo"},
-{name:"Makhado Mall",km:29,q:"Makhado Mall"},
-{name:"Levubu",km:38,q:"Levubu, Limpopo"},
-{name:"Thohoyandou",km:60,q:"Thohoyandou"},
-{name:"Polokwane",km:110,q:"Polokwane"}
+{name:"Elim",km:0,lat:-23.1625,lng:30.0525},{name:"Elim Hospital",km:1,lat:-23.155,lng:30.06},{name:"Elim Taxi Rank",km:0.5,lat:-23.163,lng:30.05},{name:"Mbokota",km:8,lat:-23.20,lng:30.02},{name:"Valdezia",km:10,lat:-23.22,lng:30.08},{name:"Nkuzana",km:12,lat:-23.10,lng:30.10},{name:"Mavambe",km:14,lat:-23.08,lng:30.12},{name:"Xigalo",km:16,lat:-23.25,lng:30.12},{name:"Khomanani",km:11,lat:-23.18,lng:30.10},{name:"Waterval",km:6,lat:-23.12,lng:30.02},{name:"Bungeni",km:9,lat:-23.20,lng:30.10},{name:"Njhakanjhaka",km:7,lat:-23.15,lng:30.12},{name:"Nwaxinyamani",km:11,lat:-23.12,lng:30.15},{name:"Tshino",km:13,lat:-23.10,lng:30.05},{name:"Vleifontein",km:18,lat:-23.05,lng:30.08},{name:"Mpheni",km:12,lat:-23.22,lng:30.18},{name:"Mashamba",km:20,lat:-23.28,lng:30.05},{name:"Hlanganani",km:16,lat:-23.20,lng:30.15},{name:"Mudavula",km:10,lat:-23.18,lng:30.00},{name:"Bokhara",km:15,lat:-23.25,lng:30.00},{name:"Makhado",km:28,lat:-23.05,lng:29.90},{name:"Thohoyandou",km:60,lat:-22.95,lng:30.45},{name:"Polokwane",km:110,lat:-23.90,lng:29.45}
 ];
 var pickup=document.getElementById('pickup'), dropoff=document.getElementById('dropoff');
-var vHtml='';
-places.forEach(function(p){pickup.innerHTML+='<option value="'+p.km+'" data-q="'+p.q+'">'+p.name+'</option>'; dropoff.innerHTML+='<option value="'+p.km+'" data-q="'+p.q+'">'+p.name+'</option>'; vHtml+='<span class="villageBtn" onclick="setPickup(\''+p.name+'\')">'+p.name+'</span>';});
-document.getElementById('villageList').innerHTML=vHtml;
+places.forEach(function(p){pickup.innerHTML+='<option value="'+p.km+'" data-lat="'+p.lat+'" data-lng="'+p.lng+'">'+p.name+'</option>'; dropoff.innerHTML+='<option value="'+p.km+'" data-lat="'+p.lat+'" data-lng="'+p.lng+'">'+p.name+'</option>';});
 pickup.value="0"; dropoff.value="6";
-var myLat=null, myLng=null;
+var pickupLat=-23.1625, pickupLng=30.0525, pickupLabel="Elim";
+var dropLat=-23.12, dropLng=30.02;
+var map=L.map('map').setView([-23.16,30.05],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+places.forEach(function(p){L.marker([p.lat,p.lng]).addTo(map).bindPopup('<b>'+p.name+'</b>');});
+var pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 PICKUP - Elim').openPopup();
+var dropMarker=null;
+function updatePickupBox(){
+document.getElementById('pickupBox').innerHTML='📌 <b>Pickup:</b> '+pickupLabel+'<br>📍 Coordinates: <b>'+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)+'</b><br><span class="small">This exact location will be sent to driver</span>';
+}
+function updateDropBox(){
+var dName=dropoff.options[dropoff.selectedIndex].text;
+document.getElementById('dropBox').innerHTML='🎯 <b>Drop-off:</b> '+dName+'<br>📍 Coordinates: <b>'+dropLat.toFixed(5)+', '+dropLng.toFixed(5)+'</b>';
+}
+// TAP MAP TO SET PICKUP
+map.on('click',function(e){
+pickupLat=e.latlng.lat; pickupLng=e.latlng.lng; pickupLabel='Map Pin - Exact Location';
+if(pickupMarker){map.removeLayer(pickupMarker);}
+pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 YOUR PICKUP<br>'+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)).openPopup();
+updatePickupBox(); calc();
+});
 function useMyLocation(){
-document.getElementById('myLocText').innerText='Finding you... Allow Location...';
-if(!navigator.geolocation){alert('No GPS on this device');return;}
+if(!navigator.geolocation){alert('No GPS');return;}
+document.getElementById('pickupBox').innerHTML='Finding your exact location... Allow Location...';
 navigator.geolocation.getCurrentPosition(function(pos){
-myLat=pos.coords.latitude; myLng=pos.coords.longitude;
-document.getElementById('gmap').src='https://www.google.com/maps?q='+myLat+','+myLng+'&z=15&output=embed';
-document.getElementById('myLocText').innerHTML='✅ <b>You are here:</b> '+myLat.toFixed(4)+', '+myLng.toFixed(4)+'<br>Map updated to your location. Now choose Pickup village nearest to you.';
-},function(err){alert('Allow Location + turn Location ON. Error: '+err.message);});
-}
-function openGoogleMaps(){
-var p=pickup.options[pickup.selectedIndex].getAttribute('data-q');
-var d=dropoff.options[dropoff.selectedIndex].getAttribute('data-q');
-var url='https://www.google.com/maps/dir/'+encodeURIComponent(p)+'/'+encodeURIComponent(d);
-window.open(url,'_blank');
-}
-function setPickup(name){for(var i=0;i<pickup.options.length;i++){if(pickup.options[i].text==name){pickup.selectedIndex=i;break;}} calc(); updateMap();}
-function updateMap(){
-var p=pickup.options[pickup.selectedIndex].getAttribute('data-q');
-document.getElementById('gmap').src='https://www.google.com/maps?q='+encodeURIComponent(p)+'&output=embed';
+pickupLat=pos.coords.latitude; pickupLng=pos.coords.longitude; pickupLabel='My GPS Location';
+if(pickupMarker){map.removeLayer(pickupMarker);}
+pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 YOU ARE HERE<br>'+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)).openPopup();
+map.setView([pickupLat,pickupLng],15);
+updatePickupBox(); calc();
+},function(err){alert('Turn Location ON + Allow. Error: '+err.message);});
 }
 function showTab(t){
 document.getElementById('rider').style.display=(t=='rider')?'block':'none';
@@ -123,15 +112,39 @@ document.getElementById('admin').style.display=(t=='admin')?'block':'none';
 document.getElementById('btnRider').className=(t=='rider')?'active':'';
 document.getElementById('btnDriver').className=(t=='driver')?'active':'';
 document.getElementById('btnAdmin').className=(t=='admin')?'active':'';
+setTimeout(function(){map.invalidateSize();},200);
 }
-function getNames(){return {pName:pickup.options[pickup.selectedIndex].text, dName:dropoff.options[dropoff.selectedIndex].text, pVal:parseFloat(pickup.value), dVal:parseFloat(dropoff.value)};}
-function calc(){var n=getNames(); var km=Math.abs(n.pVal-n.dVal); if(km<2) km=3; var mult=parseFloat(document.getElementById('rtype').value); var fare=Math.round((20+km*8)*mult); document.getElementById('fare').innerText='R'+fare; document.getElementById('dist').innerText=km+' km'; document.getElementById('routeText').innerText=n.pName+' to '+n.dName; return {km:km,fare:fare,pName:n.pName,dName:n.dName};}
-pickup.onchange=function(){calc(); updateMap();}; dropoff.onchange=calc; document.getElementById('rtype').onchange=calc;
-var trips=JSON.parse(localStorage.getItem('chavani_elim_google')||'[]');
-function requestRide(){var c=calc(); var drivers=['Thabo M. - Corolla White - 082 111 2233','Maria S. - Polo Silver - 082 222 3344']; var dr=drivers[Math.floor(Math.random()*drivers.length)]; var t={from:c.pName,to:c.dName,fare:c.fare,km:c.km,driver:dr,time:new Date().toLocaleString()}; trips.push(t); localStorage.setItem('chavani_elim_google',JSON.stringify(trips)); document.getElementById('rStatus').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">Ride Requested! Driver coming<br>'+dr+'<br><button class="main blue" onclick="openGoogleMaps()">Navigate in Google Maps</button></p>'; document.getElementById('driverInfo').innerHTML='<div class="ride"><b>'+dr+'</b><br>'+c.pName+' to '+c.dName+'<br><b>Fare: R'+c.fare+'</b></div>'; render();}
-function render(){var h=''; for(var i=trips.length-1;i>=0;i--){var t=trips[i]; h+='<div class="ride"><b>'+t.from+' to '+t.to+'</b><br>'+t.driver+'<br><b>R'+t.fare+'</b> - '+t.km+' km<br><span class="small">'+t.time+'</span></div>';} document.getElementById('history').innerHTML=h||'<p class="small">No trips yet.</p>'; document.getElementById('requests').innerHTML=h||'<p class="small">No requests yet.</p>'; document.getElementById('allTrips').innerHTML=h||'<p class="small">No trips yet.</p>'; var total=0; for(var j=0;j<trips.length;j++){total+=trips[j].fare;} document.getElementById('earn').innerText='R'+total; document.getElementById('tripCount').innerText=trips.length; document.getElementById('aTrips').innerText=trips.length; document.getElementById('aEarn').innerText='R'+total;}
-function clearAll(){trips=[];localStorage.removeItem('chavani_elim_google');render();}
-calc(); render();
+function getNames(){return {pName:pickupLabel, dName:dropoff.options[dropoff.selectedIndex].text, pVal:parseFloat(pickup.value), dVal:parseFloat(dropoff.value)};}
+function calc(){
+var n=getNames(); var km=Math.abs(n.pVal-n.dVal); if(km<2) km=3;
+var mult=parseFloat(document.getElementById('rtype').value); var fare=Math.round((20+km*8)*mult);
+document.getElementById('fare').innerText='R'+fare; document.getElementById('dist').innerText=km+' km'; document.getElementById('routeText').innerText=pickupLabel+' to '+n.dName;
+return {km:km,fare:fare,pName:pickupLabel,dName:n.dName};
+}
+pickup.onchange=function(){var o=pickup.options[pickup.selectedIndex]; pickupLat=parseFloat(o.getAttribute('data-lat')); pickupLng=parseFloat(o.getAttribute('data-lng')); pickupLabel=o.text; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 PICKUP - '+pickupLabel).openPopup(); map.setView([pickupLat,pickupLng],13); updatePickupBox(); calc();};
+dropoff.onchange=function(){var o=dropoff.options[dropoff.selectedIndex]; dropLat=parseFloat(o.getAttribute('data-lat')); dropLng=parseFloat(o.getAttribute('data-lng')); if(dropMarker){map.removeLayer(dropMarker);} dropMarker=L.marker([dropLat,dropLng]).addTo(map).bindPopup('🎯 DROP-OFF - '+o.text); updateDropBox(); calc();};
+document.getElementById('rtype').onchange=calc;
+var trips=JSON.parse(localStorage.getItem('chavani_exact')||'[]');
+function requestRide(){
+var c=calc();
+var drivers=['Thabo M. - Corolla White - 082 111 2233','Maria S. - Polo Silver - 082 222 3344'];
+var dr=drivers[Math.floor(Math.random()*drivers.length)];
+var t={from:c.pName,fromLat:pickupLat,fromLng:pickupLng,to:c.dName,toLat:dropLat,toLng:dropLng,fare:c.fare,km:c.km,driver:dr,time:new Date().toLocaleString()};
+trips.push(t); localStorage.setItem('chavani_exact',JSON.stringify(trips));
+var gUrl='https://www.google.com/maps/dir/?api=1&destination='+pickupLat+','+pickupLng;
+document.getElementById('rStatus').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">✅ Location Sent to Driver!<br>Pickup: '+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)+'<br>Driver: '+dr+'</p>';
+document.getElementById('driverInfo').innerHTML='<div class="ride"><b>'+dr+'</b><br>Pickup Coords: '+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)+'<br><a href="'+gUrl+'" target="_blank"><button class="main blue">🧭 NAVIGATE TO RIDER IN GOOGLE MAPS</button></a></div>';
+render();
+}
+function render(){
+var h=''; for(var i=trips.length-1;i>=0;i--){var t=trips[i]; var gUrl='https://www.google.com/maps/dir/?api=1&destination='+t.fromLat+','+t.fromLng; h+='<div class="ride"><b>'+t.from+' → '+t.to+'</b><br>📍 Pickup: <b>'+t.fromLat.toFixed(5)+', '+t.fromLng.toFixed(5)+'</b><br>🎯 Drop: '+t.toLat.toFixed(5)+', '+t.toLng.toFixed(5)+'<br>Driver: '+t.driver+'<br><b>R'+t.fare+'</b> - '+t.km+' km<br><a href="'+gUrl+'" target="_blank"><button class="main blue">🧭 NAVIGATE TO RIDER</button></a><br><span class="small">'+t.time+'</span></div>';}
+document.getElementById('requests').innerHTML=h||'<p class="small">No requests yet.</p>';
+document.getElementById('allTrips').innerHTML=h||'<p class="small">No trips yet.</p>';
+var total=0; for(var j=0;j<trips.length;j++){total+=trips[j].fare;}
+document.getElementById('earn').innerText='R'+total; document.getElementById('tripCount').innerText=trips.length; document.getElementById('aTrips').innerText=trips.length; document.getElementById('aEarn').innerText='R'+total;
+}
+function clearAll(){trips=[];localStorage.removeItem('chavani_exact');render();}
+updatePickupBox(); updateDropBox(); calc(); render();
 </script>
 </body>
 </html>
