@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chavani Rides</title>
+<style>
+body{font-family:Arial;margin:0;background:#f2f2f2}
+.header{background:#000;color:#fff;padding:16px;text-align:center}
+.header h1{margin:0;font-size:24px}.header span{color:#FFD700}
+.header p{margin:2px;font-size:13px;color:#ccc}
+.tabs{display:flex;background:#fff}
+.tabs button{flex:1;padding:14px;border:none;font-weight:bold;font-size:16px;cursor:pointer;background:#fff}
+.tabs button.active{background:#FFD700}
+.card{background:#fff;margin:12px;padding:15px;border-radius:12px}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:16px;box-sizing:border-box}
+button.main{width:100%;padding:14px;background:#000;color:#FFD700;border:none;border-radius:10px;font-weight:bold;font-size:17px;cursor:pointer;margin-top:8px}
+button.green{background:#28a745;color:#fff}
+button.red{background:#dc3545;color:#fff}
+.ride{border:1px solid #eee;padding:12px;border-radius:10px;margin-top:10px}
+.price{font-size:22px;font-weight:bold}
+.small{color:#666;font-size:13px}
+.map{height:150px;background:#d4edda;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:40px}
+.badge{background:#FFD700;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="header"><h1>CHAVANI <span>RIDES</span></h1><p>Polokwane • Fast • Safe • Affordable</p></div>
+<div class="tabs">
+<button id="tabRider" class="active" onclick="show('rider')">🚕 RIDER</button>
+<button id="tabDriver" onclick="show('driver')">🧑‍✈️ DRIVER</button>
+</div>
+
+<!-- RIDER -->
+<div id="rider">
+<div class="card">
+<div class="map">📍🗺️🚕</div>
+<p class="small">Polokwane • Live drivers near you: <b>5</b></p>
+<label>Pickup Location</label>
+<select id="pickup" onchange="calc()">
+<option>Polokwane CBD</option><option>Seshego</option><option>Ladanna</option><option>Flora Park</option><option>Bendor</option><option>Fauna Park</option><option>Dooka Primary School</option><option>Polokwane Airport</option>
+</select>
+<label>Drop-off Location</label>
+<select id="dropoff" onchange="calc()">
+<option>Seshego</option><option>Polokwane CBD</option><option>Ladanna</option><option>Flora Park</option><option>Bendor</option><option>Fauna Park</option><option>Dooka Primary School</option><option>Polokwane Airport</option>
+</select>
+<label>Ride Type</label>
+<select id="type" onchange="calc()"><option value="1">Chavani Go - Standard</option><option value="1.5">Chavani XL - Bigger Car</option><option value="2">Chavani Premium</option></select>
+<p>Estimated Fare: <span class="price" id="fare">R45</span> • <span id="time">12 min</span></p>
+<button class="main" onclick="requestRide()">REQUEST RIDE →</button>
+<div id="status"></div>
+</div>
+<div class="card"><h3>Your Driver</h3><div id="driverInfo"><p class="small">No ride yet. Request a ride to get matched.</p></div></div>
+</div>
+
+<!-- DRIVER -->
+<div id="driver" style="display:none">
+<div class="card"><h3>Driver Dashboard</h3><p>Driver: <b>Chavani Driver</b> • <span class="badge">ONLINE</span></p><p>Today: <b id="earnings">R0</b> • Trips: <b id="trips">0</b></p><button class="main green" onclick="goOnline()">Go Online / Refresh Requests</button></div>
+<div class="card"><h3>New Requests</h3><div id="requests"><p class="small">No requests yet. Ask rider to request.</p></div></div>
+</div>
+
+<script>
+let rides = JSON.parse(localStorage.getItem('chavani_rides')||'[]');
+let currentRide = null;
+function show(t){
+document.getElementById('rider').style.display=t=='rider'?'block':'none';
+document.getElementById('driver').style.display=t=='driver'?'block':'none';
+document.getElementById('tabRider').className=t=='rider'?'active':'';
+document.getElementById('tabDriver').className=t=='driver'?'active':'';
+}
+function calc(){
+let p=document.getElementById('pickup').value, d=document.getElementById('dropoff').value, m=parseFloat(document.getElementById('type').value);
+let base = p==d?25:35+Math.floor(Math.random()*40);
+let fare = Math.round(base*m);
+document.getElementById('fare').innerText='R'+fare;
+document.getElementById('time').innerText=(8+Math.floor(Math.random()*15))+' min';
+return fare;
+}
+function requestRide(){
+let p=document.getElementById('pickup').value, d=document.getElementById('dropoff').value, f=calc();
+let drivers=[{n:'Thabo M.',c:'Toyota Corolla - White',r:'4.9',plate:'JXZ 123 L'},{n:'Maria S.',c:'VW Polo - Silver',r:'4.8',plate:'BRT 456 L'},{n:'Kabelo R.',c:'Hyundai i20 - Blue',r:'5.0',plate:'KLM 789 L'}];
+let dr=drivers[Math.floor(Math.random()*drivers.length)];
+currentRide={pickup:p,dropoff:d,fare:f,driver:dr,status:'Searching...',time:new Date().toLocaleString()};
+rides.push(currentRide); localStorage.setItem('chavani_rides',JSON.stringify(rides));
+document.getElementById('status').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">✅ Ride Requested! Finding driver...</p>';
+setTimeout(()=>{
+document.getElementById('status').innerHTML='<p style="background:#fff3cd;padding:10px;border-radius:8px">🚕 Driver Found! Arriving in 4 min</p>';
+document.getElementById('driverInfo').innerHTML=`<div class="ride"><b>${dr.n} ⭐ ${dr.r}</b><br>${dr.c}<br>Plate: ${dr.plate}<br>${p} → ${d}<br><b>Fare: R${f}</b><br><button class="main green" onclick="completeRide()">Complete Trip ✅</button> <button class="main red" onclick="cancelRide()">Cancel</button></div>`;
+updateDriver();
+},1500);
+}
+function updateDriver(){
+let h=''; rides.slice().reverse().forEach((r,i)=>{ h+=`<div class="ride"><b>${r.pickup} → ${r.dropoff}</b><br>Fare: R${r.fare}<br><span class="small">${r.time}</span><br><button class="main green" onclick="acceptRide()">Accept Ride</button></div>`;});
+document.getElementById('requests').innerHTML=h||'<p class="small">No requests yet.</p>';
+}
+function acceptRide(){alert('You accepted the ride! Go to pickup.');}
+function completeRide(){
+let total=rides.reduce((s,r)=>s+r.fare,0);
+document.getElementById('earnings').innerText='R'+total;
+document.getElementById('trips').innerText=rides.length;
+document.getElementById('status').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">🎉 Trip Completed! Thank you for using Chavani Rides</p>';
+document.getElementById('driverInfo').innerHTML='<p class="small">Trip done. Request another ride.</p>';
+}
+function cancelRide(){document.getElementById('status').innerHTML='<p style="background:#f8d7da;padding:10px;border-radius:8px">Ride Cancelled</p>';document.getElementById('driverInfo').innerHTML='<p class="small">Ride cancelled.</p>';}
+function goOnline(){updateDriver(); alert('You are ONLINE. Requests updated.');}
+calc(); updateDriver();
+</script>
+</body>
+</html>
