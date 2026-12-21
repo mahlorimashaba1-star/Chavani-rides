@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chavani Rides - Elim - Wallet 10%</title>
+<title>Chavani Rides - Elim - Driver Registration</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -16,18 +16,17 @@ body{font-family:Arial;margin:0;background:#f2f2f2}
 .card{background:#fff;margin:12px;padding:15px;border-radius:12px}
 input,select{width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:9px;font-size:16px;background:#fff}
 button.main{width:100%;padding:14px;background:#000;color:#FFD700;border:none;border-radius:10px;font-weight:bold;font-size:17px;margin-top:8px}
-button.blue{background:#1a73e8;color:#fff} button.green{background:#28a745;color:#fff} button.orange{background:#ff6b00;color:#fff}
+button.blue{background:#1a73e8;color:#fff} button.green{background:#28a745;color:#fff} button.red{background:#dc3545;color:#fff} button.orange{background:#ff6b00;color:#fff}
 .ride{border:1px solid #eee;padding:12px;border-radius:10px;margin-top:10px}
 .price{font-size:24px;font-weight:bold}.small{color:#666;font-size:13px}
-#map{height:280px;border-radius:12px;z-index:1}
+#map{height:260px;border-radius:12px;z-index:1}
 .coordBox{background:#e8f0fe;padding:10px;border-radius:8px;font-size:14px;margin-top:8px}
-.walletBox{background:#fff3cd;padding:12px;border-radius:10px;text-align:center}
-.walletBig{font-size:30px;font-weight:bold}
-.commBox{background:#d4edda;padding:12px;border-radius:10px;text-align:center}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.pending{background:#fff3cd}.approved{background:#d4edda}.rejected{background:#f8d7da}
 </style>
 </head>
 <body>
-<div class="header"><h1>CHAVANI <span>RIDES</span></h1><p>Elim • Mbokota • Wallet • 10% Commission</p></div>
+<div class="header"><h1>CHAVANI <span>RIDES</span></h1><p>Elim • Mbokota • Driver Registration + 10% Wallet</p></div>
 <div class="tabs">
 <button id="btnRider" class="active" onclick="showTab('rider')">RIDER</button>
 <button id="btnDriver" onclick="showTab('driver')">DRIVER</button>
@@ -35,86 +34,100 @@ button.blue{background:#1a73e8;color:#fff} button.green{background:#28a745;color
 </div>
 
 <div id="rider">
-<div class="card"><h3>📍 Tap Map to Choose Pickup</h3><div id="map"></div>
-<button class="main blue" onclick="useMyLocation()">📍 USE MY EXACT LOCATION</button>
-<div class="coordBox" id="pickupBox">📌 Pickup: Not set - Tap map or Use My Location</div>
-<p><b>Drop-off</b></p><select id="dropoff"></select>
-<p><b>Pickup Village</b></p><select id="pickup"></select>
-<p><b>Ride Type</b></p><select id="rtype"><option value="1">GO</option><option value="1.4">XL</option><option value="1.8">PREMIUM</option></select>
-<p>Fare: <span class="price" id="fare">R68</span> • <span id="dist">6 km</span> • Commission 10%: <b id="comm">R6.80</b></p>
-<p class="small" id="routeText">Elim to Waterval</p>
-<button class="main" onclick="requestRide()">REQUEST RIDE - SEND LOCATION TO DRIVER</button><div id="rStatus"></div></div>
+<div class="card"><h3>📍 Tap Map to Choose Pickup</h3><div id="map"></div><button class="main blue" onclick="useMyLocation()">📍 USE MY EXACT LOCATION</button><div class="coordBox" id="pickupBox">📌 Pickup: Elim - Tap map or Use Location</div>
+<p><b>Drop-off</b></p><select id="dropoff"></select><p><b>Pickup Village</b></p><select id="pickup"></select>
+<p>Fare: <span class="price" id="fare">R68</span> • Commission 10%: <b id="comm">R6.80</b></p>
+<button class="main" onclick="requestRide()">REQUEST RIDE</button><div id="rStatus"></div></div>
 <div class="card"><h3>Your Driver</h3><div id="driverInfo"><p class="small">No ride yet.</p></div></div>
 </div>
 
 <div id="driver" style="display:none">
-<div class="card"><div class="walletBox"><p style="margin:0">👛 DRIVER WALLET</p><div class="walletBig" id="walletBal">R200.00</div><p class="small">Top-up with Admin to keep getting rides. Commission 10% deducted per trip.</p><div style="display:flex;gap:6px"><button class="main green" onclick="topup(50)">Top-up R50</button><button class="main green" onclick="topup(100)">Top-up R100</button><button class="main green" onclick="topup(200)">Top-up R200</button></div><p class="small" id="walletMsg">Wallet active. You can accept rides.</p></div></div>
-<div class="card"><h3>Today</h3><p>Earnings (Cash kept): <b id="earn">R0</b> • Trips: <b id="tripCount">0</b> • Commission Paid: <b id="commPaid">R0</b></p></div>
-<div class="card"><h3>Requests</h3><div id="requests"><p class="small">No requests yet.</p></div></div>
+<div class="card"><h3>🧑‍✈️ Become a Chavani Driver - Register</h3><p class="small">Fill all fields. You will be PENDING until Admin approves you. No approval = no rides.</p>
+<input id="dFullName" placeholder="Full Names - as on ID">
+<input id="dPhone" placeholder="Phone / WhatsApp - e.g. 082 555 0147">
+<input id="dID" placeholder="ID Number - 13 digits">
+<select id="dArea"><option>Elim</option><option>Mbokota</option><option>Waterval</option><option>Bungeni</option><option>Nkuzana</option><option>Mavambe</option><option>Valdezia</option><option>Makhado</option><option>Other</option></select>
+<input id="dLicence" placeholder="Driver Licence Number">
+<select id="dPDP"><option value="">Do you have PDP? - Select</option><option>Yes - I have PDP</option><option>No - I don't have PDP</option></select>
+<input id="dCar" placeholder="Car - e.g. Toyota Corolla White 2018">
+<input id="dPlate" placeholder="Car Plate - e.g. JXZ 123 L">
+<input id="dBank" placeholder="Bank for payouts - e.g. Capitec 1234567890">
+<button class="main green" onclick="registerDriver()">SUBMIT REGISTRATION →</button>
+<div id="dRegStatus"></div></div>
+<div class="card"><div style="background:#fff3cd;padding:12px;border-radius:10px;text-align:center"><p style="margin:0">👛 MY WALLET</p><div style="font-size:28px;font-weight:bold" id="walletBal">R200.00</div><p class="small">10% deducted per trip. Top-up with Admin.</p><button class="main green" onclick="topup(100)">Top-up R100</button><button class="main green" onclick="topup(200)">Top-up R200</button></div><p>Trips: <b id="tripCount">0</b> • Commission Paid: <b id="commPaid">R0</b></p></div>
+<div class="card"><h3>My Registration Status</h3><div id="myRegStatus"><p class="small">No registration yet.</p></div></div>
+<div class="card"><h3>Requests</h3><div id="requests"></div></div>
 </div>
 
 <div id="admin" style="display:none">
-<div class="card"><div class="commBox"><p style="margin:0">💰 ADMIN COMMISSION - 10%</p><div class="walletBig" id="aComm">R0.00</div><p class="small">Total commission earned from all trips</p><p>Total Trips: <b id="aTrips">0</b> • Total Fares: <b id="aEarn">R0</b></p></div></div>
-<div class="card"><h3>Driver Wallets</h3><div id="walletList"></div><p class="small">Admin: When driver pays you cash / Capitec for top-up, tap Approve Top-up in driver phone. Wallet is demo - in real launch we connect Capitec / PayShap.</p></div>
-<div class="card"><h3>All Trips + Commission</h3><div id="allTrips"></div><button class="main" onclick="clearAll()">Clear All (Test)</button></div>
+<div class="card"><h3>💰 Admin - Commission 10%</h3><p style="font-size:26px;font-weight:bold">Commission Earned: <span id="aComm">R0.00</span></p><p>Total Trips: <b id="aTrips">0</b> • Total Fares: <b id="aEarn">R0</b></p></div>
+<div class="card"><h3>📋 Driver Registrations - Approve / Reject</h3><p class="small">You MUST approve before driver can get rides. Check ID, Licence, PDP, Car.</p><div id="regList"></div></div>
+<div class="card"><h3>All Trips</h3><div id="allTrips"></div><button class="main" onclick="clearAll()">Clear All (Test)</button></div>
 </div>
 
 <script>
 var places=[
-{name:"Elim",km:0,lat:-23.1625,lng:30.0525},{name:"Elim Hospital",km:1,lat:-23.155,lng:30.06},{name:"Elim Taxi Rank",km:0.5,lat:-23.163,lng:30.05},{name:"Mbokota",km:8,lat:-23.20,lng:30.02},{name:"Valdezia",km:10,lat:-23.22,lng:30.08},{name:"Nkuzana",km:12,lat:-23.10,lng:30.10},{name:"Mavambe",km:14,lat:-23.08,lng:30.12},{name:"Xigalo",km:16,lat:-23.25,lng:30.12},{name:"Khomanani",km:11,lat:-23.18,lng:30.10},{name:"Waterval",km:6,lat:-23.12,lng:30.02},{name:"Bungeni",km:9,lat:-23.20,lng:30.10},{name:"Njhakanjhaka",km:7,lat:-23.15,lng:30.12},{name:"Nwaxinyamani",km:11,lat:-23.12,lng:30.15},{name:"Tshino",km:13,lat:-23.10,lng:30.05},{name:"Vleifontein",km:18,lat:-23.05,lng:30.08},{name:"Mpheni",km:12,lat:-23.22,lng:30.18},{name:"Mashamba",km:20,lat:-23.28,lng:30.05},{name:"Hlanganani",km:16,lat:-23.20,lng:30.15},{name:"Mudavula",km:10,lat:-23.18,lng:30.00},{name:"Bokhara",km:15,lat:-23.25,lng:30.00},{name:"Makhado",km:28,lat:-23.05,lng:29.90},{name:"Thohoyandou",km:60,lat:-22.95,lng:30.45},{name:"Polokwane",km:110,lat:-23.90,lng:29.45}
+{name:"Elim",km:0,lat:-23.1625,lng:30.0525},{name:"Elim Hospital",km:1,lat:-23.155,lng:30.06},{name:"Mbokota",km:8,lat:-23.20,lng:30.02},{name:"Valdezia",km:10,lat:-23.22,lng:30.08},{name:"Waterval",km:6,lat:-23.12,lng:30.02},{name:"Bungeni",km:9,lat:-23.20,lng:30.10},{name:"Njhakanjhaka",km:7,lat:-23.15,lng:30.12},{name:"Mavambe",km:14,lat:-23.08,lng:30.12},{name:"Makhado",km:28,lat:-23.05,lng:29.90},{name:"Thohoyandou",km:60,lat:-22.95,lng:30.45},{name:"Polokwane",km:110,lat:-23.90,lng:29.45}
 ];
 var pickup=document.getElementById('pickup'), dropoff=document.getElementById('dropoff');
 places.forEach(function(p){pickup.innerHTML+='<option value="'+p.km+'" data-lat="'+p.lat+'" data-lng="'+p.lng+'">'+p.name+'</option>'; dropoff.innerHTML+='<option value="'+p.km+'" data-lat="'+p.lat+'" data-lng="'+p.lng+'">'+p.name+'</option>';});
 pickup.value="0"; dropoff.value="6";
 var pickupLat=-23.1625, pickupLng=30.0525, pickupLabel="Elim";
-var dropLat=-23.12, dropLng=30.02;
 var wallet=parseFloat(localStorage.getItem('chavani_wallet')||'200');
-var trips=JSON.parse(localStorage.getItem('chavani_wallet_trips')||'[]');
+var trips=JSON.parse(localStorage.getItem('chavani_reg_trips')||'[]');
+var drivers=JSON.parse(localStorage.getItem('chavani_drivers')||'[]');
 var map=L.map('map').setView([-23.16,30.05],12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
 places.forEach(function(p){L.marker([p.lat,p.lng]).addTo(map).bindPopup('<b>'+p.name+'</b>');});
 var pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 PICKUP').openPopup();
+map.on('click',function(e){pickupLat=e.latlng.lat; pickupLng=e.latlng.lng; pickupLabel='Map Pin - Exact'; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 PICKUP').openPopup(); updatePickupBox(); calc();});
 function updatePickupBox(){document.getElementById('pickupBox').innerHTML='📌 <b>Pickup:</b> '+pickupLabel+'<br>📍 '+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5);}
-function updateWalletUI(){
-document.getElementById('walletBal').innerText='R'+wallet.toFixed(2);
-if(wallet<=0){document.getElementById('walletMsg').innerHTML='<b style="color:red">⛔ WALLET EMPTY - Top-up to accept rides</b>';} else if(wallet<30){document.getElementById('walletMsg').innerHTML='<b style="color:orange">⚠️ Low wallet - Top-up soon</b>';} else {document.getElementById('walletMsg').innerText='Wallet active. You can accept rides.';}
-}
-function topup(amount){
-wallet+=amount; localStorage.setItem('chavani_wallet',wallet.toString());
-alert('Top-up request R'+amount+' sent to Admin. In real launch driver pays via Capitec / PayShap then Admin approves. For demo wallet added now.');
-updateWalletUI(); render();
-}
-map.on('click',function(e){pickupLat=e.latlng.lat; pickupLng=e.latlng.lng; pickupLabel='Map Pin - Exact'; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 YOUR PICKUP').openPopup(); updatePickupBox(); calc();});
-function useMyLocation(){
-if(!navigator.geolocation){alert('No GPS');return;}
-navigator.geolocation.getCurrentPosition(function(pos){pickupLat=pos.coords.latitude; pickupLng=pos.coords.longitude; pickupLabel='My GPS Location'; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 YOU ARE HERE').openPopup(); map.setView([pickupLat,pickupLng],15); updatePickupBox(); calc();},function(err){alert('Allow Location. '+err.message);});
-}
+function useMyLocation(){if(!navigator.geolocation){alert('No GPS');return;} navigator.geolocation.getCurrentPosition(function(pos){pickupLat=pos.coords.latitude; pickupLng=pos.coords.longitude; pickupLabel='My GPS Location'; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 YOU ARE HERE').openPopup(); map.setView([pickupLat,pickupLng],15); updatePickupBox(); calc();},function(err){alert('Allow Location. '+err.message);});}
 function showTab(t){document.getElementById('rider').style.display=(t=='rider')?'block':'none';document.getElementById('driver').style.display=(t=='driver')?'block':'none';document.getElementById('admin').style.display=(t=='admin')?'block':'none';document.getElementById('btnRider').className=(t=='rider')?'active':'';document.getElementById('btnDriver').className=(t=='driver')?'active':'';document.getElementById('btnAdmin').className=(t=='admin')?'active':'';setTimeout(function(){map.invalidateSize();},200);}
-function calc(){var km=Math.abs(parseFloat(pickup.value)-parseFloat(dropoff.value)); if(km<2) km=3; var mult=parseFloat(document.getElementById('rtype').value); var fare=Math.round((20+km*8)*mult); var comm=fare*0.10; document.getElementById('fare').innerText='R'+fare; document.getElementById('dist').innerText=km+' km'; document.getElementById('comm').innerText='R'+comm.toFixed(2); document.getElementById('routeText').innerText=pickupLabel+' to '+dropoff.options[dropoff.selectedIndex].text; return {km:km,fare:fare,comm:comm};}
+function calc(){var km=Math.abs(parseFloat(pickup.value)-parseFloat(dropoff.value)); if(km<2) km=3; var fare=Math.round(20+km*8); var comm=fare*0.10; document.getElementById('fare').innerText='R'+fare; document.getElementById('comm').innerText='R'+comm.toFixed(2); return {km:km,fare:fare,comm:comm};}
 pickup.onchange=function(){var o=pickup.options[pickup.selectedIndex]; pickupLat=parseFloat(o.getAttribute('data-lat')); pickupLng=parseFloat(o.getAttribute('data-lng')); pickupLabel=o.text; if(pickupMarker){map.removeLayer(pickupMarker);} pickupMarker=L.marker([pickupLat,pickupLng]).addTo(map).bindPopup('📌 PICKUP').openPopup(); map.setView([pickupLat,pickupLng],13); updatePickupBox(); calc();};
-dropoff.onchange=function(){var o=dropoff.options[dropoff.selectedIndex]; dropLat=parseFloat(o.getAttribute('data-lat')); dropLng=parseFloat(o.getAttribute('data-lng')); calc();};
-document.getElementById('rtype').onchange=calc;
+dropoff.onchange=calc;
+function registerDriver(){
+var name=document.getElementById('dFullName').value, phone=document.getElementById('dPhone').value, id=document.getElementById('dID').value, area=document.getElementById('dArea').value, lic=document.getElementById('dLicence').value, pdp=document.getElementById('dPDP').value, car=document.getElementById('dCar').value, plate=document.getElementById('dPlate').value;
+if(!name||!phone||!id||!car||!plate){alert('Please fill Full Name, Phone, ID, Car and Plate');return;}
+if(id.length!=13){alert('ID must be 13 digits');return;}
+if(pdp.indexOf('No')>=0){alert('You need PDP to drive. Please get PDP first.');return;}
+var d={name:name,phone:phone,id:id,area:area,licence:lic,pdp:pdp,car:car,plate:plate,status:'PENDING',time:new Date().toLocaleString()};
+drivers.push(d); localStorage.setItem('chavani_drivers',JSON.stringify(drivers));
+document.getElementById('dRegStatus').innerHTML='<p style="background:#fff3cd;padding:10px;border-radius:8px">✅ Registration Sent! Status: <b>PENDING</b><br>Admin will check your ID / Licence / PDP and approve you. You cannot get rides until approved.</p>';
+renderDrivers();
+}
+function approveDriver(i){drivers[i].status='APPROVED'; localStorage.setItem('chavani_drivers',JSON.stringify(drivers)); renderDrivers();}
+function rejectDriver(i){drivers[i].status='REJECTED'; localStorage.setItem('chavani_drivers',JSON.stringify(drivers)); renderDrivers();}
+function renderDrivers(){
+var h=''; if(drivers.length==0){h='<p class="small">No driver registrations yet.</p>';}
+for(var i=drivers.length-1;i>=0;i--){var d=drivers[i]; var cls=d.status=='APPROVED'?'approved':(d.status=='REJECTED'?'rejected':'pending'); h+='<div class="ride '+cls+'"><b>'+d.name+'</b> <span class="badge '+cls+'">'+d.status+'</span><br>📞 '+d.phone+' • Area: '+d.area+'<br>ID: '+d.id+'<br>Licence: '+d.licence+' • PDP: '+d.pdp+'<br>Car: '+d.car+' • Plate: '+d.plate+'<br><span class="small">'+d.time+'</span><br><button class="main green" onclick="approveDriver('+i+')">✅ APPROVE</button> <button class="main red" onclick="rejectDriver('+i+')">❌ REJECT</button></div>';}
+document.getElementById('regList').innerHTML=h;
+var my=''; if(drivers.length>0){var last=drivers[drivers.length-1]; my='<div class="ride"><b>'+last.name+'</b> - <b>'+last.status+'</b><br>'+last.car+' • '+last.plate+'</div>';} else {my='<p class="small">No registration yet.</p>';}
+document.getElementById('myRegStatus').innerHTML=my;
+}
+function topup(a){wallet+=a; localStorage.setItem('chavani_wallet',wallet.toString()); alert('Top-up R'+a+' requested. Pay Admin via Capitec / Cash. Demo: wallet added.'); render();}
 function requestRide(){
-if(wallet<=0){alert('Driver wallet empty! Driver must top-up before accepting.');return;}
-var c=calc(); var drivers=['Thabo M. - Corolla White']; var dr=drivers[0];
-wallet-=c.comm; localStorage.setItem('chavani_wallet',wallet.toString());
-var t={from:pickupLabel,fromLat:pickupLat,fromLng:pickupLng,to:dropoff.options[dropoff.selectedIndex].text,fare:c.fare,comm:c.comm,driverPay:c.fare-c.comm,km:c.km,driver:dr,time:new Date().toLocaleString()};
-trips.push(t); localStorage.setItem('chavani_wallet_trips',JSON.stringify(trips));
+if(wallet<=0){alert('Driver wallet empty!');return;}
+var c=calc(); wallet-=c.comm; localStorage.setItem('chavani_wallet',wallet.toString());
+var t={from:pickupLabel,fromLat:pickupLat,fromLng:pickupLng,to:dropoff.options[dropoff.selectedIndex].text,fare:c.fare,comm:c.comm,time:new Date().toLocaleString()};
+trips.push(t); localStorage.setItem('chavani_reg_trips',JSON.stringify(trips));
 var gUrl='https://www.google.com/maps/dir/?api=1&destination='+pickupLat+','+pickupLng;
-document.getElementById('rStatus').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">✅ Ride Requested!<br>Fare R'+c.fare+' - Your Commission R'+c.comm.toFixed(2)+' deducted from driver wallet.<br>Wallet left: R'+wallet.toFixed(2)+'</p>';
-document.getElementById('driverInfo').innerHTML='<div class="ride"><b>'+dr+'</b><br>Pickup: '+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)+'<br><a href="'+gUrl+'" target="_blank"><button class="main blue">NAVIGATE TO RIDER</button></a></div>';
-updateWalletUI(); render();
+document.getElementById('rStatus').innerHTML='<p style="background:#d4edda;padding:10px;border-radius:8px">✅ Ride Requested! Commission R'+c.comm.toFixed(2)+' deducted. Wallet: R'+wallet.toFixed(2)+'</p>';
+document.getElementById('driverInfo').innerHTML='<div class="ride"><b>Driver Assigned</b><br>Pickup: '+pickupLat.toFixed(5)+', '+pickupLng.toFixed(5)+'<br><a href="'+gUrl+'" target="_blank"><button class="main blue">NAVIGATE TO RIDER</button></a></div>';
+render();
 }
 function render(){
-var h=''; var totalComm=0, totalFare=0; for(var i=trips.length-1;i>=0;i--){var t=trips[i]; totalComm+=t.comm; totalFare+=t.fare; var gUrl='https://www.google.com/maps/dir/?api=1&destination='+t.fromLat+','+t.fromLng; h+='<div class="ride"><b>'+t.from+' → '+t.to+'</b><br>📍 '+t.fromLat.toFixed(5)+', '+t.fromLng.toFixed(5)+'<br>Fare: <b>R'+t.fare+'</b> | Your Commission (10%): <b>R'+t.comm.toFixed(2)+'</b> | Driver Gets: R'+t.driverPay.toFixed(2)+'<br><a href="'+gUrl+'" target="_blank"><button class="main blue">NAVIGATE</button></a><br><span class="small">'+t.time+'</span></div>';}
+var h=''; var totalComm=0, totalFare=0; for(var i=trips.length-1;i>=0;i--){var t=trips[i]; totalComm+=t.comm; totalFare+=t.fare; h+='<div class="ride"><b>'+t.from+' → '+t.to+'</b><br>📍 '+t.fromLat.toFixed(5)+', '+t.fromLng.toFixed(5)+'<br>Fare R'+t.fare+' | Commission R'+t.comm.toFixed(2)+'<br><span class="small">'+t.time+'</span></div>';}
 document.getElementById('requests').innerHTML=h||'<p class="small">No requests yet.</p>';
 document.getElementById('allTrips').innerHTML=h||'<p class="small">No trips yet.</p>';
-document.getElementById('walletList').innerHTML='<div class="ride"><b>Thabo M.</b> - Wallet: R'+wallet.toFixed(2)+'<br>Commission Paid: R'+totalComm.toFixed(2)+'</div>';
-document.getElementById('earn').innerText='R'+totalFare.toFixed(2); document.getElementById('tripCount').innerText=trips.length; document.getElementById('commPaid').innerText='R'+totalComm.toFixed(2);
+document.getElementById('walletBal').innerText='R'+wallet.toFixed(2);
+document.getElementById('tripCount').innerText=trips.length; document.getElementById('commPaid').innerText='R'+totalComm.toFixed(2);
 document.getElementById('aComm').innerText='R'+totalComm.toFixed(2); document.getElementById('aTrips').innerText=trips.length; document.getElementById('aEarn').innerText='R'+totalFare.toFixed(2);
+renderDrivers();
 }
-function clearAll(){trips=[]; wallet=200; localStorage.removeItem('chavani_wallet_trips'); localStorage.setItem('chavani_wallet','200'); updateWalletUI(); render();}
-updatePickupBox(); calc(); updateWalletUI(); render();
+function clearAll(){trips=[]; drivers=[]; wallet=200; localStorage.removeItem('chavani_reg_trips'); localStorage.removeItem('chavani_drivers'); localStorage.setItem('chavani_wallet','200'); render();}
+updatePickupBox(); calc(); render();
 </script>
 </body>
 </html>
